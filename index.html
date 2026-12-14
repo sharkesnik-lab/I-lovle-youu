@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Пять месяцев</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Marck+Script&display=swap">
+<style>
+  :root {
+    --bg: #1b0c15;
+    --bg-2: #2c1323;
+    --fg: #f8ece6;
+    --muted: #c9a3ab;
+    --heart: #ff5870;
+    --gold: #efc983;
+    --line: rgba(248, 236, 230, 0.14);
+    --font-display: "Marck Script", "Segoe Script", cursive;
+    --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%);
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-block: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    overflow-x: hidden;
+  }
+  #app { position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .center { align-items: center; justify-content: center; text-align: center; gap: 1.1rem; padding-block: 24px; }
+
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+  h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1.05; text-wrap: balance; }
+  h1 { font-size: clamp(3.4rem, 17vw, 5.4rem); color: var(--fg); }
+  h2 { font-size: clamp(2.4rem, 11vw, 3.4rem); }
+  p { margin: 0; text-wrap: pretty; }
+  .lead { color: var(--muted); max-width: 30ch; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn {
+    background: var(--heart); color: #2a0a12; border: 0; border-radius: 999px;
+    padding: 0.85rem 2rem; font-weight: 700; font-size: 1rem; letter-spacing: 0.01em;
+    box-shadow: 0 8px 28px rgba(255, 88, 112, 0.35);
+    transition: transform 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); box-shadow: none; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  /* Игра */
+  .topbar { padding-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dots { display: flex; gap: 8px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--muted); transition: background 0.3s, border-color 0.3s, transform 0.3s; }
+  .dot.on { background: var(--heart); border-color: var(--heart); transform: scale(1.15); }
+  .counter { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hint { text-align: center; color: var(--muted); font-size: 0.9rem; padding-block: 10px 6px; }
+  #field { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: manipulation; }
+  .heart {
+    position: absolute; left: 0; top: 0; width: 68px; height: 68px; padding: 8px; border: 0; background: none;
+    will-change: transform; filter: drop-shadow(0 6px 14px rgba(255, 88, 112, 0.45));
+  }
+  .heart svg { width: 100%; height: 100%; display: block; fill: var(--heart); }
+  .burst {
+    position: absolute; width: 68px; height: 68px; pointer-events: none; border-radius: 50%;
+    border: 2px solid var(--gold); animation: burst 0.6s ease-out forwards;
+  }
+  @keyframes burst { from { transform: translate3d(var(--bx), var(--by), 0) scale(0.4); opacity: 1; } to { transform: translate3d(var(--bx), var(--by), 0) scale(2.6); opacity: 0; } }
+
+  /* Карточка месяца */
+  #card {
+    position: absolute; inset: 0; z-index: 5; display: flex; overflow-y: auto;
+    background: rgba(20, 8, 15, 0.78); padding: 20px;
+  }
+  .card-body {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 22px; padding: 28px 24px;
+    width: 100%; max-width: 380px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;
+    margin: auto; animation: rise 0.4s ease-out;
+  }
+  .card-photo {
+    display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 40vh; object-fit: cover; object-position: center 30%;
+    border-radius: 14px; background: var(--bg);
+  }
+  .card-body .month { font-family: var(--font-display); font-size: 3rem; line-height: 1; color: var(--heart); }
+  .card-body p { font-size: 1.05rem; }
+  @keyframes rise { from { transform: translateY(18px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* Финал */
+  .ring { width: min(62vw, 220px); height: auto; filter: drop-shadow(0 0 22px rgba(239, 201, 131, 0.5)); animation: float 3.2s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .love { max-width: 34ch; font-size: 1.05rem; white-space: pre-line; }
+  .ask { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 6px; }
+  .ask-q, .answer { font-family: var(--font-display); font-size: clamp(1.9rem, 8vw, 2.5rem); line-height: 1.15; text-wrap: balance; color: var(--gold); }
+  .answer { white-space: pre-line; animation: rise 0.5s ease-out; }
+  .ask-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  #no { transition: transform 0.15s ease; }
+  .coupons { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; animation: rise 0.5s ease-out; padding-bottom: 28px; }
+  .coupons-title { font-family: var(--font-display); font-weight: 400; font-size: 2.1rem; line-height: 1.1; color: var(--heart); margin: 0; }
+  .coupons-hint { color: var(--muted); font-size: 0.9rem; }
+  .coupon-list { display: flex; flex-direction: column; gap: 12px; }
+  .coupon { text-align: left; border: 1.5px dashed var(--gold); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: rgba(239, 201, 131, 0.07); }
+  .coupon h4 { margin: 0; font-size: 1.05rem; color: var(--gold); }
+  .coupon p { font-size: 0.95rem; }
+  .coupon .btn { align-self: flex-start; padding: 0.5rem 1.2rem; font-size: 0.9rem; box-shadow: none; margin-top: 4px; }
+  .coupon .btn:disabled { background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: default; }
+  .coupon.used { opacity: 0.6; border-style: solid; }
+  .coupon.used h4 { text-decoration: line-through; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
+  .conf { position: absolute; top: -40px; animation: fall linear forwards; }
+  .conf svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+  @keyframes fall { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(115vh) rotate(360deg); } }
+  #finale { overflow-y: auto; }
+  #finale .center { justify-content: flex-start; padding-top: 5vh; min-height: min-content; }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring, .card-body { animation: none; }
+    .burst { animation-duration: 0.01s; }
+  }
+</style>
+</head>
+<body>
+
+<main id="app">
+  <section id="start" class="screen center">
+    <p class="eyebrow">15 декабря</p>
+    <h1 id="title">Пять месяцев</h1>
+    <p class="lead" id="intro"></p>
+    <button class="btn" id="go" type="button">Начать</button>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="topbar">
+      <div class="dots" id="dots" aria-label="Прогресс"></div>
+      <div class="counter" id="counter">0 из 5</div>
+    </div>
+    <p class="hint">Нажимай на сердца, пока они не упали</p>
+    <div id="field"></div>
+    <div id="card" hidden role="dialog" aria-live="polite">
+      <div class="card-body">
+        <img class="card-photo" id="cardPhoto" alt="Наше фото за этот месяц" hidden>
+        <div class="month" id="cardMonth"></div>
+        <p id="cardText"></p>
+        <button class="btn" id="next" type="button">Дальше</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="finale" class="screen" hidden>
+    <div class="center">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fbe3a8"/><stop offset="0.55" stop-color="#e2ab55"/><stop offset="1" stop-color="#f6d489"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="124" r="56" fill="none" stroke="url(#g)" stroke-width="12"/>
+        <path d="M100 38 L116 54 L100 76 L84 54 Z" fill="#fdf3ff" stroke="#f0c7ff" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M84 54 H116 M92 46 L100 76 M108 46 L100 76" stroke="#e6b6fa" stroke-width="1.5" fill="none"/>
+      </svg>
+      <h2 id="finTitle"></h2>
+      <p class="eyebrow" id="days" hidden></p>
+      <p class="love" id="love"></p>
+      <div class="ask" id="ask">
+        <p class="ask-q" id="askQ"></p>
+        <div class="ask-btns">
+          <button class="btn" id="yes" type="button">Да</button>
+          <button class="btn ghost" id="no" type="button">Нет</button>
+        </div>
+      </div>
+      <p class="answer" id="answer" hidden></p>
+      <div class="coupons" id="coupons" hidden>
+        <h3 class="coupons-title">Твои купоны</h3>
+        <p class="coupons-hint" id="couponHint"></p>
+        <div class="coupon-list" id="couponList"></div>
+      </div>
+    </div>
+  </section>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+</main>
+
+<script>
+  /* ====== МЕНЯЙ ТОЛЬКО ЭТО: имя и тексты ====== */
+  const HER = "Вероника";
+  const INTRO = HER + ", лови сердечки. Каждое расскажет кусочек про нас.";
+  const MONTHS = [
+    "Мы только начали, кися, а моё сердечко уже поняло: это ты.",
+    "Любимая, я ловил себя на том, что скучаю по тебе, даже когда мы только попрощались после встречи.",
+    "С тобой, солнышко, даже самые обычные дни становятся тёплыми и уютными.",
+    "Кися, ты стала моим самым любимым человечком. Рядом с тобой мне спокойно и хорошо.",
+    "Пять месяцев с тобой, любимая, а я хочу ещё и ещё. Ты моё самое родное солнышко."
+  ];
+  // Фото по порядку: месяц 1, 2, 3, 4, 5. Можно вставить ссылку на картинку ("https://...") или оставить пустую строку "".
+  const PHOTOS = ["", "", "", "", ""];
+  const FINALE_TITLE = "Нам уже пять месяцев, " + HER;
+  const LOVE_TEXT = "Спасибо, что ты у меня есть, кися.\nС тобой мне уютно, тепло и очень счастливо.\nЯ тебя люблю, моё солнышко.";
+  const START_DATE = [2026, 7, 15]; // год, месяц, число: когда вы стали вместе
+  const ASK_TEXT = "Будешь со мной и дальше, любимая?";
+  const YES_TEXT = "Я знал, что ты так ответишь.\nЛюблю тебя, моё солнышко.";
+  const COUPON_HINT = "Нажми «Использовать» и покажи мне экран.";
+  const COUPONS = [
+    { title: "Обнимашки по требованию", text: "Действуют в любое время, без очереди и без отговорок." },
+    { title: "Ужин на твой выбор", text: "Ты выбираешь, что и где едим, а я не спорю." },
+    { title: "День желаний", text: "Один день, когда я делаю всё, что ты скажешь." }
+  ];
+  /* ============================================ */
+
+  const TOTAL = MONTHS.length;
+  const $ = (id) => document.getElementById(id);
+  const field = $("field");
+  const HEART_SVG = '<svg viewBox="0 0 32 29" aria-hidden="true"><path d="M16 28C16 28 2 19 2 10A7 7 0 0 1 16 7A7 7 0 0 1 30 10C30 19 16 28 16 28Z"/></svg>';
+
+  $("intro").textContent = INTRO;
+  $("finTitle").textContent = FINALE_TITLE;
+  $("love").textContent = LOVE_TEXT.replace(/\\n/g, "\n");
+  $("askQ").textContent = ASK_TEXT;
+
+  (function () {
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const start = Date.UTC(START_DATE[0], START_DATE[1] - 1, START_DATE[2]);
+    const n = Math.floor((today - start) / 86400000);
+    if (n < 1) return;
+    const last = n % 10, two = n % 100;
+    const word = (last === 1 && two !== 11) ? "день" : (last >= 2 && last <= 4 && (two < 12 || two > 14)) ? "дня" : "дней";
+    $("days").textContent = "Мы вместе уже " + n + " " + word;
+    $("days").hidden = false;
+  })();
+
+  const dots = $("dots");
+  for (let i = 0; i < TOTAL; i++) { const d = document.createElement("span"); d.className = "dot"; dots.appendChild(d); }
+
+  PHOTOS.forEach((src) => { if (src) { const pre = new Image(); pre.src = src; } });
+
+  const state = { caught: 0, paused: true, running: false, hearts: [], last: 0, spawnIn: 0 };
+
+  function show(id) {
+    ["start", "play", "finale"].forEach((s) => { $(s).hidden = s !== id; });
+  }
+
+  function spawn() {
+    const w = field.clientWidth;
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "heart";
+    el.setAttribute("aria-label", "Поймать сердце");
+    el.innerHTML = HEART_SVG;
+    const h = {
+      el,
+      x: 6 + Math.random() * Math.max(10, w - 80),
+      y: -76,
+      v: 85 + Math.random() * 55,
+      p: Math.random() * 6.28,
+      a: 10 + Math.random() * 14
+    };
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); catchHeart(h); });
+    field.appendChild(el);
+    state.hearts.push(h);
+  }
+
+  function removeHeart(h) {
+    h.el.remove();
+    state.hearts = state.hearts.filter((x) => x !== h);
+  }
+
+  function catchHeart(h) {
+    if (state.paused) return;
+    const bx = h.x + Math.sin(h.y / 40 + h.p) * h.a;
+    const burst = document.createElement("span");
+    burst.className = "burst";
+    burst.style.setProperty("--bx", bx + "px");
+    burst.style.setProperty("--by", h.y + "px");
+    burst.style.left = "0"; burst.style.top = "0";
+    field.appendChild(burst);
+    setTimeout(() => burst.remove(), 700);
+    removeHeart(h);
+
+    const idx = state.caught;
+    state.caught += 1;
+    state.paused = true;
+    dots.children[idx].classList.add("on");
+    $("counter").textContent = state.caught + " из " + TOTAL;
+    setTimeout(() => {
+      $("cardMonth").textContent = (idx + 1) + " месяц";
+      $("cardText").textContent = MONTHS[idx];
+      const photo = $("cardPhoto");
+      if (PHOTOS[idx]) { photo.src = PHOTOS[idx]; photo.hidden = false; } else { photo.hidden = true; }
+      $("next").textContent = state.caught === TOTAL ? "Дальше" : "Ловить дальше";
+      $("card").hidden = false;
+      $("next").focus({ preventScroll: true });
+    }, 380);
+  }
+
+  function frame(t) {
+    if (!state.running) return;
+    const dt = Math.min(0.05, (t - state.last) / 1000);
+    state.last = t;
+    if (!state.paused) {
+      state.spawnIn -= dt;
+      if (state.spawnIn <= 0 || state.hearts.length === 0) {
+        if (state.hearts.length < 3) spawn();
+        state.spawnIn = 1.2;
+      }
+      const hgt = field.clientHeight;
+      for (const h of state.hearts.slice()) {
+        h.y += h.v * dt;
+        const x = h.x + Math.sin(h.y / 40 + h.p) * h.a;
+        h.el.style.transform = "translate3d(" + x + "px," + h.y + "px,0) rotate(" + Math.sin(h.y / 55 + h.p) * 10 + "deg)";
+        if (h.y > hgt + 10) removeHeart(h);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $("go").addEventListener("click", () => {
+    show("play");
+    state.running = true;
+    state.paused = false;
+    state.last = performance.now();
+    requestAnimationFrame(frame);
+  });
+
+  $("couponHint").textContent = COUPON_HINT;
+  const couponList = $("couponList");
+  let usedSet = [];
+  try { usedSet = JSON.parse(localStorage.getItem("coupons-used") || "[]"); } catch (e) { usedSet = []; }
+  COUPONS.forEach((c, i) => {
+    const el = document.createElement("div");
+    el.className = "coupon";
+    const h = document.createElement("h4");
+    h.textContent = c.title;
+    const p = document.createElement("p");
+    p.textContent = c.text;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn";
+    b.textContent = "Использовать";
+    const markUsed = () => { el.classList.add("used"); b.textContent = "Использовано"; b.disabled = true; };
+    if (usedSet.includes(i)) markUsed();
+    b.addEventListener("click", () => {
+      markUsed();
+      usedSet.push(i);
+      try { localStorage.setItem("coupons-used", JSON.stringify(usedSet)); } catch (e) {}
+    });
+    el.append(h, p, b);
+    couponList.appendChild(el);
+  });
+
+  const noBtn = $("no");
+  const yesBtn = $("yes");
+  let dodges = 0;
+  function dodge(e) {
+    if (e) e.preventDefault();
+    dodges += 1;
+    noBtn.style.position = "fixed";
+    noBtn.style.zIndex = "20";
+    noBtn.style.transform = "scale(" + Math.max(0.55, 1 - dodges * 0.07) + ")";
+    const pad = 12;
+    const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+    const yr = yesBtn.getBoundingClientRect();
+    for (let i = 0; i < 12; i++) {
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - bw - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - bh - pad * 2);
+      const overlaps = x < yr.right + 10 && x + bw > yr.left - 10 && y < yr.bottom + 10 && y + bh > yr.top - 10;
+      noBtn.style.left = x + "px";
+      noBtn.style.top = y + "px";
+      if (!overlaps) break;
+    }
+  }
+  noBtn.addEventListener("pointerenter", dodge);
+  noBtn.addEventListener("pointerdown", dodge);
+  noBtn.addEventListener("click", dodge);
+
+  function celebrate() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = $("confetti");
+    const colors = ["#ff5870", "#efc983", "#f8ece6", "#ff8fa0"];
+    for (let i = 0; i < 46; i++) {
+      const s = document.createElement("span");
+      s.className = "conf";
+      s.innerHTML = HEART_SVG;
+      const size = 14 + Math.random() * 22;
+      s.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + size + "px;height:" + size + "px;color:" + colors[i % colors.length] +
+        ";animation-duration:" + (2.6 + Math.random() * 2.4) + "s;animation-delay:" + (Math.random() * 1.2) + "s";
+      box.appendChild(s);
+    }
+    setTimeout(() => { box.textContent = ""; }, 7500);
+  }
+
+  yesBtn.addEventListener("click", () => {
+    $("ask").hidden = true;
+    const a = $("answer");
+    a.textContent = YES_TEXT.replace(/\\n/g, "\n");
+    a.hidden = false;
+    celebrate();
+    setTimeout(() => {
+      $("coupons").hidden = false;
+      $("coupons").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 1400);
+  });
+
+  $("next").addEventListener("click", () => {
+    $("card").hidden = true;
+    if (state.caught >= TOTAL) {
+      state.running = false;
+      state.hearts.slice().forEach(removeHeart);
+      show("finale");
+    } else {
+      state.paused = false;
+    }
+  });
+</script>
+</body>
+</html>
